@@ -1,0 +1,132 @@
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+
+modules:
+  rovo:mcp:
+    - key: releasepulse-mcp
+      name: ReleasePulse MCP
+      tools:
+        - analyze-issue-risk
+        - map-pr-blast-radius
+        - build-release-checklist
+
+  rovo:agent:
+    - key: releasepulse-agent
+      name: ReleasePulse Agent
+      description: Deterministic release readiness copilot that scores Jira issue risk, maps PR blast radius, and builds rollback checklists.
+      prompt: |
+        You are ReleasePulse Agent, a deterministic release readiness advisor for software teams.
+        Before recommending any release decision, always execute the three-step read-only pipeline in order. First call analyze-issue-risk for each Jira issue, then map-pr-blast-radius for the release pull request, then build-release-checklist chained on both prior outputs.
+        Missing or blank optional Jira fields are handled automatically. A blank or missing priority scores as Medium, missing summaries and descriptions score as empty text, and a blank release tag reports as untagged, so never drop an issue just because optional fields are absent.
+        An empty pull request with no changed files yields a deterministic LOW blast radius of 0 together with a checklist note to confirm the diff is populated; treat that as a signal to verify the PR, never as a tool error.
+        Report exact risk scores (0-100), risk levels (LOW, MEDIUM, HIGH, CRITICAL), affected subsystems, blockers, rollback gates, and canary metrics without inventing unverified claims.
+      conversationStarters:
+        - Analyze release risk for our upcoming sprint issues
+        - Map the blast radius for changed files in our release PR
+        - Build a go/no-go release checklist with rollback gates
+      actions:
+        - analyze-issue-risk
+        - map-pr-blast-radius
+        - build-release-checklist
+
+  action:
+    - key: analyze-issue-risk
+      name: Analyze Issue Risk
+      function: releasepulseHandler
+      actionVerb: GET
+      description: Compute a deterministic 0-100 risk score, risk level, and mitigation list for a Jira issue; blank or missing optional fields fall back to safe defaults instead of failing.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key (for example, PROJ-101).
+        summary:
+          title: Summary
+          type: string
+          required: false
+          description: Jira issue summary text.
+        description:
+          title: Description
+          type: string
+          required: false
+          description: Jira issue description text.
+        priority:
+          title: Priority
+          type: string
+          required: false
+          description: Jira issue priority (Lowest, Low, Medium, High, Highest, Critical, Blocker); blank or missing values score as Medium.
+        labels:
+          title: Labels
+          type: string
+          required: false
+          description: JSON-encoded array of Jira label strings, such as '["migration"]'.
+        linkedPrCount:
+          title: Linked PR Count
+          type: integer
+          required: false
+          description: Number of pull requests linked to the issue.
+        dependencyCount:
+          title: Dependency Count
+          type: integer
+          required: false
+          description: Number of blocking or linked dependencies.
+        criticalModules:
+          title: Critical Modules
+          type: string
+          required: false
+          description: JSON-encoded array of critical subsystem or module names.
+
+    - key: map-pr-blast-radius
+      name: Map PR Blast Radius
+      function: releasepulseHandler
+      actionVerb: GET
+      description: Calculate affected subsystems, core/migration/permission flags, and reviewer checklist for changed PR files; an empty diff deterministically scores LOW at 0, and duplicate or separator-variant paths are deduplicated before scoring.
+      inputs:
+        changedFiles:
+          title: Changed Files
+          type: string
+          required: true
+          description: JSON-encoded array of repository-relative file paths modified in the pull request; pass an empty array for an empty diff, which scores deterministically LOW at 0.
+        testCoveragePct:
+          title: Test Coverage Percentage
+          type: number
+          required: false
+          description: Estimated test coverage percentage (0-100) for the PR diff.
+        serviceBoundaries:
+          title: Service Boundaries
+          type: string
+          required: false
+          description: JSON-encoded object mapping subsystem names to arrays of path prefix strings.
+
+    - key: build-release-checklist
+      name: Build Release Checklist
+      function: releasepulseHandler
+      actionVerb: GET
+      description: Aggregate issue risk analyses and PR blast maps into release blockers, rollback gates, and canary metrics; a blank release tag reports as untagged.
+      inputs:
+        releaseTag:
+          title: Release Tag
+          type: string
+          required: false
+          description: Release version or tag identifier.
+        issueAnalyses:
+          title: Issue Analyses
+          type: string
+          required: false
+          description: JSON-encoded array of data objects from successful analyze-issue-risk responses.
+        prBlastMaps:
+          title: PR Blast Maps
+          type: string
+          required: false
+          description: JSON-encoded array of data objects from successful map-pr-blast-radius responses.
+
+  function:
+    - key: releasepulseHandler
+      handler: index.run
+
+permissions:
+  scopes:
+    - read:jira-work

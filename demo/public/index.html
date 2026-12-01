@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReleasePulse MCP — Interactive Judge Workbench</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-alt: #f8f9fb;
+      --border: #dfe1e6;
+      --border-strong: #c1c7d0;
+      --text: #172b4d;
+      --text-muted: #5e6c84;
+      --primary: #0052cc;
+      --primary-hover: #0747a6;
+      --primary-soft: #deebff;
+      --ready-fg: #006644;
+      --ready-bg: #e3fcef;
+      --ready-border: #79f2c0;
+      --caution-fg: #974f0c;
+      --caution-bg: #fffae6;
+      --caution-border: #ffe380;
+      --high-fg: #b93800;
+      --high-bg: #fff0e6;
+      --high-border: #ffbdad;
+      --blocked-fg: #bf2600;
+      --blocked-bg: #ffebe6;
+      --blocked-border: #ff8f73;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(9, 30, 66, 0.08), 0 4px 14px rgba(9, 30, 66, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .pill.primary {
+      background: var(--primary-soft);
+      border-color: #b3d4ff;
+      color: var(--primary);
+    }
+
+    .pill.ready,
+    .pill.low {
+      background: var(--ready-bg);
+      border-color: var(--ready-border);
+      color: var(--ready-fg);
+    }
+
+    .pill.caution,
+    .pill.medium {
+      background: var(--caution-bg);
+      border-color: var(--caution-border);
+      color: var(--caution-fg);
+    }
+
+    .pill.high {
+      background: var(--high-bg);
+      border-color: var(--high-border);
+      color: var(--high-fg);
+    }
+
+    .pill.blocked,
+    .pill.critical {
+      background: var(--blocked-bg);
+      border-color: var(--blocked-border);
+      color: var(--blocked-fg);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--primary);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .scenario-card {
+      text-align: left;
+      padding: 15px 16px;
+      border-radius: var(--radius);
+      border: 2px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scenario-card.active {
+      border-color: var(--primary);
+      background: #f7faff;
+    }
+
+    .scenario-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .scenario-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .scenario-desc {
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .scenario-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .controls-panel {
+      margin-bottom: 18px;
+    }
+
+    .controls-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .step-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field-group {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .field-group h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input,
+    select,
+    textarea {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 8px;
+      width: 100%;
+    }
+
+    textarea {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      resize: vertical;
+      min-height: 62px;
+    }
+
+    .status-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--blocked-border);
+      background: var(--blocked-bg);
+      color: var(--blocked-fg);
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .result-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 360px;
+    }
+
+    .result-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .result-head h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .tool-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .score-box {
+      min-width: 78px;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .score-num {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .score-cap {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .meter-wrap {
+      flex: 1;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: #ebecf0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .meter-fill.low { background: #00875a; }
+    .meter-fill.medium { background: #ff991f; }
+    .meter-fill.high { background: #de350b; }
+    .meter-fill.critical { background: #bf2600; }
+
+    .subhead {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 4px 0 6px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .flag-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .flag-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .flag-item.triggered {
+      background: var(--blocked-bg);
+      border-color: var(--blocked-border);
+      color: var(--blocked-fg);
+      font-weight: 600;
+    }
+
+    .flag-item.clear {
+      background: var(--ready-bg);
+      border-color: var(--ready-border);
+      color: var(--ready-fg);
+    }
+
+    .list-clean {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .gate-banner {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .gate-banner.ready {
+      background: var(--ready-bg);
+      border-color: var(--ready-border);
+      color: var(--ready-fg);
+    }
+
+    .gate-banner.caution {
+      background: var(--caution-bg);
+      border-color: var(--caution-border);
+      color: var(--caution-fg);
+    }
+
+    .gate-banner.blocked {
+      background: var(--blocked-bg);
+      border-color: var(--blocked-border);
+      color: var(--blocked-fg);
+    }
+
+    .gate-verdict {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .stat-cell {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .stat-lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    table.metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.metrics-table th,
+    table.metrics-table td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.metrics-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+    }
+
+    table.metrics-table td.mono {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .empty-state {
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 18px 8px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface-alt);
+    }
+
+    .inspector-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .inspector-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .trace-entry {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .trace-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .code-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: #1e293b;
+    }
+
+    pre.code-block {
+      margin: 0;
+      padding: 12px;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      max-height: 300px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 1040px) {
+      .scenario-grid,
+      .inputs-grid,
+      .results-grid,
+      .code-split {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <h1>
+          <span>ReleasePulse MCP</span>
+          <span class="pill primary">Codegeist 2026</span>
+          <span class="pill" id="health-pill">Checking server...</span>
+        </h1>
+        <p>Deterministic Jira release risk, PR blast radius, and go/no-go checklist workbench backed directly by the Atlassian Forge handler and manifest.yml.</p>
+        <div class="pill-row" id="manifest-pills"></div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="primary" id="btn-run-all">Run Full Release Gate</button>
+        <button type="button" id="btn-tools-list">Inspect tools/list</button>
+      </div>
+    </header>
+
+    <div class="status-banner" id="error-banner" role="alert"></div>
+
+    <section aria-label="Release Scenarios">
+      <h2 class="section-title">1. Choose a Deterministic Release Scenario</h2>
+      <div class="scenario-grid" id="scenario-grid"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="rovo-title">
+      <h2 class="section-title" id="rovo-title">Rovo Agent Copilot</h2>
+      <p id="rovo-description">Loading conversation starters from the Forge manifest.</p>
+      <div class="step-actions" id="rovo-starters"></div>
+      <p id="rovo-status" role="status"></p>
+      <div id="rovo-brief"></div>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Tool Inputs and Execution">
+      <div class="controls-header">
+        <div>
+          <h2 class="section-title" style="margin-bottom: 2px;">2. Configure &amp; Invoke Real Forge MCP Tools</h2>
+          <div style="font-size: 12.5px; color: var(--text-muted);" id="active-scenario-caption">Loading scenarios...</div>
+        </div>
+        <div class="step-actions">
+          <button type="button" id="btn-step-issue">1. analyze-issue-risk</button>
+          <button type="button" id="btn-step-pr">2. map-pr-blast-radius</button>
+          <button type="button" id="btn-step-gate">3. build-release-checklist</button>
+          <button type="button" id="btn-reset-scenario">Reset Inputs</button>
+        </div>
+      </div>
+
+      <div class="inputs-grid">
+        <div class="field-group">
+          <h3>Jira Issue (analyze-issue-risk)</h3>
+          <div class="field-row">
+            <label>Issue Key
+              <input id="in-issue-key" type="text" autocomplete="off">
+            </label>
+            <label>Priority
+              <select id="in-priority">
+                <option value="Lowest">Lowest</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Highest">Highest</option>
+                <option value="Critical">Critical</option>
+                <option value="Blocker">Blocker</option>
+              </select>
+            </label>
+          </div>
+          <label>Summary
+            <input id="in-summary" type="text" autocomplete="off">
+          </label>
+          <label>Description
+            <textarea id="in-description"></textarea>
+          </label>
+          <div class="field-row">
+            <label>Labels (comma-separated)
+              <input id="in-labels" type="text" autocomplete="off">
+            </label>
+            <label>Critical Modules (comma-separated)
+              <input id="in-critical-modules" type="text" autocomplete="off">
+            </label>
+          </div>
+          <div class="field-row">
+            <label>Linked PR Count
+              <input id="in-linked-prs" type="number" min="0" step="1">
+            </label>
+            <label>Dependency Count
+              <input id="in-dep-count" type="number" min="0" step="1">
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <h3>Pull Request Diff (map-pr-blast-radius)</h3>
+          <label>Changed Files (one repository path per line)
+            <textarea id="in-changed-files" style="min-height: 152px;"></textarea>
+          </label>
+          <label>Diff Test Coverage % (0-100)
+            <input id="in-coverage" type="number" min="0" max="100" step="0.5">
+          </label>
+        </div>
+
+        <div class="field-group">
+          <h3>Release Gate (build-release-checklist)</h3>
+          <label>Release Tag
+            <input id="in-release-tag" type="text" autocomplete="off">
+          </label>
+          <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+            Step 3 chains the exact JSON-string-encoded <code>data</code> objects returned by <code>analyze-issue-risk</code> and <code>map-pr-blast-radius</code> into the real Forge <code>run()</code> handler without bypassing any schema validation.
+          </div>
+          <div id="batch-control" hidden>
+            <label for="in-batch">Sprint batch mode
+              <span><input id="in-batch" type="checkbox" style="width: auto;"> <span id="batch-label"></span></span>
+            </label>
+            <small>With the preset inputs, CAUTION + CAUTION → BLOCKED. Changing the queue runs the gate again.</small>
+          </div>
+          <div class="pill-row" id="expected-verdict-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Tool Output Panels">
+      <h2 class="section-title">3. Deterministic Risk, Blast Radius &amp; Release Gate Output</h2>
+      <div class="results-grid">
+        <article class="panel result-card" id="panel-issue">
+          <div class="result-head">
+            <div>
+              <h2>Issue Risk Analysis</h2>
+              <div class="tool-tag">rovo:mcp &rarr; analyze-issue-risk</div>
+            </div>
+            <span class="pill" id="badge-issue">Pending</span>
+          </div>
+          <div id="issue-content" class="empty-state">Run analyze-issue-risk or Full Release Gate to score the Jira issue.</div>
+        </article>
+
+        <article class="panel result-card" id="panel-pr">
+          <div class="result-head">
+            <div>
+              <h2>PR Blast Radius</h2>
+              <div class="tool-tag">rovo:mcp &rarr; map-pr-blast-radius</div>
+            </div>
+            <span class="pill" id="badge-pr">Pending</span>
+          </div>
+          <div id="pr-content" class="empty-state">Run map-pr-blast-radius or Full Release Gate to inspect affected subsystems.</div>
+        </article>
+
+        <article class="panel result-card" id="panel-gate">
+          <div class="result-head">
+            <div>
+              <h2>Release Readiness Gate</h2>
+              <div class="tool-tag">rovo:mcp &rarr; build-release-checklist</div>
+            </div>
+            <span class="pill" id="badge-gate">Pending</span>
+          </div>
+          <div id="gate-content" class="empty-state">Run build-release-checklist or Full Release Gate to compute blockers and canary metrics.</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="MCP Protocol Inspector">
+      <div class="controls-header" style="margin-bottom: 10px;">
+        <div>
+          <h2 class="section-title" style="margin-bottom: 2px;">4. Live rovo:mcp Wire Inspector (tools/list &amp; tools/call)</h2>
+          <div style="font-size: 12.5px; color: var(--text-muted);">Inspect manifest-derived MCP tool schemas and live JSON-string wire payloads returned by src/index.js.</div>
+        </div>
+        <div class="inspector-tabs">
+          <button type="button" class="tab-btn active" id="tab-calls">tools/call Trace</button>
+          <button type="button" class="tab-btn" id="tab-list">tools/list Schema</button>
+          <button type="button" class="tab-btn" id="tab-config">Runs on Atlassian · MCP Config</button>
+          <button type="button" class="tab-btn" id="tab-clear">Clear Trace</button>
+        </div>
+      </div>
+      <div class="inspector-body" id="inspector-body"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const state = {
+        health: null,
+        scenarios: [],
+        activeScenarioId: null,
+        batchIssueArguments: null,
+        agentRunGeneration: null,
+        runGeneration: 0,
+        toolsListGeneration: 0,
+        lastIssueData: null,
+        lastIssueInputKey: null,
+        lastPrData: null,
+        lastPrInputKey: null,
+        lastGateData: null,
+        lastGateInputKey: null,
+        toolsListResponse: null,
+        callTraces: [],
+        inspectorTab: "calls",
+      };
+
+      function el(tag, attrs, children) {
+        const node = document.createElement(tag);
+        if (attrs) {
+          for (const [key, value] of Object.entries(attrs)) {
+            if (value === undefined || value === null) {
+              continue;
+            }
+            if (key === "className") {
+              node.className = value;
+            } else if (key === "text") {
+              node.textContent = String(value);
+            } else if (key === "onClick") {
+              node.addEventListener("click", value);
+            } else {
+              node.setAttribute(key, String(value));
+            }
+          }
+        }
+        if (Array.isArray(children)) {
+          for (const child of children) {
+            if (child === undefined || child === null) {
+              continue;
+            }
+            if (typeof child === "string" || typeof child === "number") {
+              node.appendChild(document.createTextNode(String(child)));
+            } else {
+              node.appendChild(child);
+            }
+          }
+        }
+        return node;
+      }
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function levelClass(level) {
+        const normalized = String(level || "").toLowerCase();
+        if (normalized === "ready" || normalized === "low") return "ready";
+        if (normalized === "caution" || normalized === "medium") return "caution";
+        if (normalized === "high") return "high";
+        if (normalized === "blocked" || normalized === "critical") return "blocked";
+        return "";
+      }
+
+      function showError(message) {
+        const banner = byId("error-banner");
+        if (!message) {
+          banner.textContent = "";
+          banner.classList.remove("visible");
+          return;
+        }
+        banner.textContent = message;
+        banner.classList.add("visible");
+      }
+
+      function parseCsv(value) {
+        return value
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0);
+      }
+
+      function parseLines(value) {
+        return value
+          .split(/\r?\n/)
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0);
+      }
+
+      function readIssueArgs() {
+        const linkedRaw = byId("in-linked-prs").value;
+        const depRaw = byId("in-dep-count").value;
+        return {
+          issueKey: byId("in-issue-key").value.trim(),
+          summary: byId("in-summary").value.trim(),
+          description: byId("in-description").value.trim(),
+          priority: byId("in-priority").value,
+          labels: JSON.stringify(parseCsv(byId("in-labels").value)),
+          linkedPrCount: linkedRaw === "" ? 0 : Number(linkedRaw),
+          dependencyCount: depRaw === "" ? 0 : Number(depRaw),
+          criticalModules: JSON.stringify(parseCsv(byId("in-critical-modules").value)),
+        };
+      }
+
+      function readPrArgs() {
+        const coverageRaw = byId("in-coverage").value;
+        const args = {
+          changedFiles: JSON.stringify(parseLines(byId("in-changed-files").value)),
+        };
+        if (coverageRaw !== "") {
+          args.testCoveragePct = Number(coverageRaw);
+        }
+        return args;
+      }
+
+      function issueInputSnapshot() {
+        return JSON.stringify(readIssueArgs());
+      }
+
+      function prInputSnapshot() {
+        return JSON.stringify(readPrArgs());
+      }
+
+      function queuedIssueArgs() {
+        return byId("in-batch").checked ? state.batchIssueArguments : null;
+      }
+
+      function gateInputSnapshot(issueKey, prKey) {
+        return JSON.stringify({
+          releaseTag: byId("in-release-tag").value.trim() || "untagged",
+          issueKey: issueKey ?? "",
+          prKey: prKey ?? "",
+          queuedIssue: queuedIssueArgs(),
+        });
+      }
+
+      function clearGateResult() {
+        state.lastGateData = null;
+        state.lastGateInputKey = null;
+        renderGateResult(null);
+        byId("rovo-brief").replaceChildren();
+        if (state.agentRunGeneration !== state.runGeneration) {
+          byId("rovo-status").textContent = "";
+        }
+      }
+
+      function clearIssueResult() {
+        state.lastIssueData = null;
+        state.lastIssueInputKey = null;
+        renderIssueResult(null);
+        clearGateResult();
+      }
+
+      function clearPrResult() {
+        state.lastPrData = null;
+        state.lastPrInputKey = null;
+        renderPrResult(null);
+        clearGateResult();
+      }
+
+      function runSafe(actionLabel, fn) {
+        try {
+          const outcome = fn();
+          if (outcome && typeof outcome.then === "function") {
+            return outcome.catch((err) => {
+              const msg = err && err.message ? err.message : String(err || "Unknown error");
+              showError(actionLabel + " failed: " + msg);
+              return null;
+            });
+          }
+          return outcome;
+        } catch (err) {
+          const msg = err && err.message ? err.message : String(err || "Unknown error");
+          showError(actionLabel + " failed: " + msg);
+          return null;
+        }
+      }
+
+      async function apiJson(url, options) {
+        const res = await fetch(url, options);
+        const body = await res.json();
+        return { status: res.status, ok: res.ok, body };
+      }
+
+      function recordTrace(label, status, requestPayload, responsePayload, durationMs) {
+        state.callTraces.unshift({
+          timestamp: new Date().toLocaleTimeString(),
+          label,
+          status,
+          durationMs,
+          requestPayload,
+          responsePayload,
+        });
+        if (state.callTraces.length > 12) {
+          state.callTraces.length = 12;
+        }
+        renderInspector();
+      }
+
+      function renderManifestPills() {
+        const container = byId("manifest-pills");
+        if (!state.health) {
+          container.replaceChildren();
+          return;
+        }
+        const pills = [
+          el("span", { className: "pill", text: "MCP: " + state.health.mcpKey }),
+          el("span", { className: "pill", text: "Runtime: " + state.health.runtime }),
+          el("span", { className: "pill", text: "Scopes: " + (state.health.scopes || []).join(", ") }),
+          el("span", { className: "pill", text: "Tools: " + (state.health.tools || []).length + " GET actions" }),
+        ];
+        if (state.health.agent) {
+          pills.push(el("span", { className: "pill", text: "Rovo Agent: " + state.health.agent.name }));
+        }
+        container.replaceChildren(...pills);
+      }
+
+      function copyButton(label, text) {
+        const status = el("span", { role: "status" });
+        return el("div", { className: "step-actions" }, [
+          el("button", {
+            type: "button",
+            text: label,
+            onClick: async () => {
+              try {
+                await navigator.clipboard.writeText(text);
+                status.textContent = "Copied.";
+              } catch {
+                status.textContent = "Select the text below to copy it manually.";
+              }
+            },
+          }),
+          status,
+        ]);
+      }
+
+      function renderAgentStarters() {
+        const agent = state.health.agent;
+        byId("rovo-description").textContent = agent
+          ? agent.name + " · " + agent.key + " · Local replay on the current scenario"
+          : "The Forge manifest declares no Rovo agent.";
+        const starters = agent?.conversationStarters ?? [];
+        byId("rovo-starters").replaceChildren(...starters.map((starter) => el("button", {
+          type: "button",
+          text: starter,
+          onClick: () => {
+            state.inspectorTab = "calls";
+            runSafe("Run Rovo conversation starter", () => runFullSimulation(starter));
+          },
+        })));
+      }
+
+      function renderReleaseBrief(starter, gate, issues, pr) {
+        const markdown = [
+          "# Release decision · " + gate.releaseTag,
+          "",
+          "**" + gate.overallReadiness + "** · " + gate.summary.totalIssues + " Jira issues · " + gate.summary.totalPrs + " PR",
+          "",
+          "## Jira issue risk",
+          ...issues.map((issue) => "- " + issue.issueKey + " · " + issue.riskLevel + " (" + issue.riskScore + "/100)"),
+          "",
+          "## PR blast radius",
+          "- " + pr.blastLevel + " (" + pr.blastScore + "/100) · " + (pr.subsystems.join(", ") || "No mapped subsystems"),
+          "",
+          "## Release blockers",
+          ...(gate.blockers.length ? gate.blockers.map((item) => "- " + item) : ["- None"]),
+          "",
+          "## Rollback gates",
+          ...gate.rollbackGates.map((item) => "- " + item),
+          "",
+          "## Canary metrics",
+          ...gate.canaryMetrics.map(({ metric, threshold, window }) => "- `" + metric + "` · " + threshold + " over " + window),
+        ].join("\n");
+        byId("rovo-status").textContent = starter + " · " + gate.overallReadiness;
+        byId("rovo-brief").replaceChildren(
+          copyButton("Copy Jira / Confluence Markdown", markdown),
+          el("pre", { className: "code-block", text: markdown })
+        );
+      }
+
+      function renderScenarios() {
+        const grid = byId("scenario-grid");
+        const cards = state.scenarios.map((scenario) => {
+          const isActive = scenario.id === state.activeScenarioId;
+          const badgeClass = "pill " + levelClass(scenario.expectedReadiness);
+          return el(
+            "button",
+            {
+              type: "button",
+              className: "scenario-card" + (isActive ? " active" : ""),
+              onClick: () => runSafe("Select scenario", () => selectScenario(scenario.id, true)),
+            },
+            [
+              el("div", { className: "scenario-header" }, [
+                el("span", { className: "scenario-name", text: scenario.title }),
+                el("span", { className: badgeClass, text: scenario.badge }),
+              ]),
+              el("div", { className: "scenario-desc", text: scenario.summary }),
+              el("div", {
+                className: "scenario-meta",
+                text:
+                  scenario.issueInput.issueKey +
+                  " · " +
+                  scenario.prInput.changedFiles.length +
+                  " files · " +
+                  scenario.prInput.testCoveragePct +
+                  "% cov · " +
+                  scenario.releaseTag,
+              }),
+            ]
+          );
+        });
+        grid.replaceChildren(...cards);
+      }
+
+      function loadScenarioIntoForm(scenario) {
+        byId("active-scenario-caption").textContent =
+          "Active scenario: " + scenario.title + " (" + scenario.id + ")";
+        byId("in-issue-key").value = scenario.issueInput.issueKey;
+        byId("in-priority").value = scenario.issueInput.priority;
+        byId("in-summary").value = scenario.issueInput.summary;
+        byId("in-description").value = scenario.issueInput.description;
+        byId("in-labels").value = (scenario.issueInput.labels || []).join(", ");
+        byId("in-critical-modules").value = (scenario.issueInput.criticalModules || []).join(", ");
+        byId("in-linked-prs").value = String(scenario.issueInput.linkedPrCount ?? 0);
+        byId("in-dep-count").value = String(scenario.issueInput.dependencyCount ?? 0);
+        byId("in-changed-files").value = (scenario.prInput.changedFiles || []).join("\n");
+        byId("in-coverage").value = String(scenario.prInput.testCoveragePct ?? "");
+        byId("in-release-tag").value = scenario.releaseTag;
+        state.batchIssueArguments = scenario.batchIssueArguments ?? null;
+        byId("in-batch").checked = false;
+        byId("batch-control").hidden = !state.batchIssueArguments;
+        byId("batch-label").textContent = state.batchIssueArguments
+          ? "Queue " + state.batchIssueArguments.issueKey + " · " + state.batchIssueArguments.summary + " (HIGH)"
+          : "";
+
+        const expectedRow = byId("expected-verdict-row");
+        expectedRow.replaceChildren(
+          el("span", {
+            className: "pill " + levelClass(scenario.expectedIssueLevel),
+            text: "Expected Issue: " + scenario.expectedIssueLevel,
+          }),
+          el("span", {
+            className: "pill " + levelClass(scenario.expectedBlastLevel),
+            text: "Expected Blast: " + scenario.expectedBlastLevel,
+          }),
+          el("span", {
+            className: "pill " + levelClass(scenario.expectedReadiness),
+            text: "Preset Gate (single issue): " + scenario.expectedReadiness,
+          })
+        );
+      }
+
+      function renderIssueResult(data) {
+        const badge = byId("badge-issue");
+        const container = byId("issue-content");
+        if (!data) {
+          badge.className = "pill";
+          badge.textContent = "Pending";
+          container.className = "empty-state";
+          container.replaceChildren(document.createTextNode("Run analyze-issue-risk or Full Release Gate to score the Jira issue."));
+          return;
+        }
+
+        const cls = levelClass(data.riskLevel);
+        badge.className = "pill " + cls;
+        badge.textContent = data.riskLevel + " · " + data.riskScore + "/100";
+        container.className = "";
+
+        const fill = el("div", { className: "meter-fill " + data.riskLevel.toLowerCase() });
+        fill.style.width = data.riskScore + "%";
+
+        const drivers = (data.drivers || []).map((driver) => el("span", { className: "chip", text: driver }));
+        const mitigations = (data.mitigations || []).map((item) => el("li", { text: item }));
+
+        container.replaceChildren(
+          el("div", { className: "score-row" }, [
+            el("div", { className: "score-box" }, [
+              el("div", { className: "score-num", text: data.riskScore }),
+              el("div", { className: "score-cap", text: "of 100" }),
+            ]),
+            el("div", { className: "meter-wrap" }, [
+              el("div", { style: "font-weight:700;font-size:13.5px;", text: data.issueKey + " — " + data.riskLevel + " RISK" }),
+              el("div", { className: "meter-track" }, [fill]),
+            ]),
+          ]),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Score Drivers" }),
+            el("div", { className: "chips" }, drivers),
+          ]),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Required Mitigations" }),
+            el("ul", { className: "list-clean" }, mitigations),
+          ])
+        );
+      }
+
+      function renderPrResult(data) {
+        const badge = byId("badge-pr");
+        const container = byId("pr-content");
+        if (!data) {
+          badge.className = "pill";
+          badge.textContent = "Pending";
+          container.className = "empty-state";
+          container.replaceChildren(document.createTextNode("Run map-pr-blast-radius or Full Release Gate to inspect affected subsystems."));
+          return;
+        }
+
+        const cls = levelClass(data.blastLevel);
+        badge.className = "pill " + cls;
+        badge.textContent = data.blastLevel + " · " + data.blastScore + "/100";
+        container.className = "";
+
+        const fill = el("div", { className: "meter-fill " + data.blastLevel.toLowerCase() });
+        fill.style.width = data.blastScore + "%";
+
+        const subsystems = (data.subsystems || []).map((sub) => el("span", { className: "chip", text: sub }));
+        const flagLabels = [
+          ["touchesCorePath", "Core Path"],
+          ["touchesMigration", "DB Migration"],
+          ["touchesPermissions", "Permissions"],
+          ["lowTestCoverage", "Low Coverage"],
+        ];
+        const flagNodes = flagLabels.map(([key, label]) => {
+          const active = Boolean(data.flags && data.flags[key]);
+          return el("div", { className: "flag-item " + (active ? "triggered" : "clear") }, [
+            el("span", { text: label }),
+            el("span", { text: active ? "YES" : "NO" }),
+          ]);
+        });
+        const checks = (data.reviewChecklist || []).map((item) => el("li", { text: item }));
+
+        container.replaceChildren(
+          el("div", { className: "score-row" }, [
+            el("div", { className: "score-box" }, [
+              el("div", { className: "score-num", text: data.blastScore }),
+              el("div", { className: "score-cap", text: data.fileCount + " files" }),
+            ]),
+            el("div", { className: "meter-wrap" }, [
+              el("div", { style: "font-weight:700;font-size:13.5px;", text: data.blastLevel + " BLAST RADIUS" }),
+              el("div", { className: "meter-track" }, [fill]),
+            ]),
+          ]),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Affected Subsystems" }),
+            el("div", { className: "chips" }, subsystems.length ? subsystems : [el("span", { className: "chip", text: "none" })]),
+          ]),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Risk Flags" }),
+            el("div", { className: "flag-grid" }, flagNodes),
+          ]),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Reviewer Checklist" }),
+            el("ul", { className: "list-clean" }, checks),
+          ])
+        );
+      }
+
+      function renderGateResult(data) {
+        const badge = byId("badge-gate");
+        const container = byId("gate-content");
+        if (!data) {
+          badge.className = "pill";
+          badge.textContent = "Pending";
+          container.className = "empty-state";
+          container.replaceChildren(document.createTextNode("Run build-release-checklist or Full Release Gate to compute blockers and canary metrics."));
+          return;
+        }
+
+        const cls = levelClass(data.overallReadiness);
+        badge.className = "pill " + cls;
+        badge.textContent = data.overallReadiness;
+        container.className = "";
+
+        const summary = data.summary || {};
+        const stats = [
+          ["Max Risk", summary.maxRiskScore ?? 0],
+          ["Max Blast", summary.maxBlastScore ?? 0],
+          ["Blockers", summary.blockerCount ?? 0],
+          ["Canary KPIs", (data.canaryMetrics || []).length],
+        ].map(([label, val]) =>
+          el("div", { className: "stat-cell" }, [
+            el("div", { className: "stat-val", text: val }),
+            el("div", { className: "stat-lbl", text: label }),
+          ])
+        );
+
+        const blockerSection =
+          data.blockers && data.blockers.length > 0
+            ? el(
+                "ul",
+                { className: "list-clean", style: "color: var(--blocked-fg); font-weight: 600;" },
+                data.blockers.map((item) => el("li", { text: item }))
+              )
+            : el("div", {
+                style: "font-size: 12.5px; color: var(--ready-fg); font-weight: 600;",
+                text: "No release blockers detected.",
+              });
+
+        const rollbackNodes = (data.rollbackGates || []).map((item) => el("li", { text: item }));
+        const metricRows = (data.canaryMetrics || []).map((metric) =>
+          el("tr", null, [
+            el("td", { className: "mono", text: metric.metric }),
+            el("td", { text: metric.threshold }),
+            el("td", { text: metric.window }),
+          ])
+        );
+
+        container.replaceChildren(
+          el("div", { className: "gate-banner " + cls }, [
+            el("div", null, [
+              el("div", { style: "font-size:11px;font-weight:700;text-transform:uppercase;", text: "Release Tag: " + data.releaseTag }),
+              el("div", { className: "gate-verdict", text: data.overallReadiness }),
+            ]),
+            el("span", {
+              className: "pill " + cls,
+              text: (summary.totalIssues ?? 0) + (summary.totalIssues === 1 ? " issue" : " issues") + " · " + (summary.totalPrs ?? 0) + " PR",
+            }),
+          ]),
+          el("div", { className: "stats-strip" }, stats),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Release Blockers" }),
+            blockerSection,
+          ]),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Rollback Gates" }),
+            el("ul", { className: "list-clean" }, rollbackNodes),
+          ]),
+          el("div", null, [
+            el("div", { className: "subhead", text: "Canary Rollout Metrics" }),
+            el("table", { className: "metrics-table" }, [
+              el("thead", null, [
+                el("tr", null, [
+                  el("th", { text: "Metric" }),
+                  el("th", { text: "Threshold" }),
+                  el("th", { text: "Window" }),
+                ]),
+              ]),
+              el("tbody", null, metricRows),
+            ]),
+          ])
+        );
+      }
+
+      function renderMcpConfig(body) {
+        if (!state.health) {
+          body.replaceChildren(el("p", { text: "Waiting for GET /api/health." }));
+          return;
+        }
+        const { externalPermissionsConfigured, remoteCount, scopes, runtime, mcpKey } = state.health;
+        const zeroEgress = externalPermissionsConfigured === false && remoteCount === 0;
+        const config = JSON.stringify({
+          mcpServers: {
+            [mcpKey]: { url: "<atlassian-mcp-host>/forge/<appId-UUID>" },
+          },
+        }, null, 2);
+        body.replaceChildren(
+          el("p", {
+            text: zeroEgress ? "Zero external egress declared in the Forge manifest" : "Zero external egress could not be verified from the Forge manifest",
+          }),
+          el("pre", {
+            className: "code-block",
+            text: "GET /api/health\npermissions.external: " + (externalPermissionsConfigured === false ? "absent" : "not verified absent") +
+              "\nForge remotes: " + (remoteCount ?? "unknown") + "\nRuntime: " + runtime + "\nScopes: " + scopes.join(", "),
+          }),
+          el("p", { text: "Replace the host placeholder with your Atlassian MCP origin (including its scheme) and use the registered Forge app UUID. Live discovery requires installation, admin enablement and OAuth 2.1." }),
+          copyButton("Copy MCP client configuration", config),
+          el("pre", { className: "code-block", text: config })
+        );
+      }
+
+      function renderInspector() {
+        const body = byId("inspector-body");
+        byId("tab-calls").classList.toggle("active", state.inspectorTab === "calls");
+        byId("tab-list").classList.toggle("active", state.inspectorTab === "list");
+        byId("tab-config").classList.toggle("active", state.inspectorTab === "config");
+
+        if (state.inspectorTab === "config") {
+          renderMcpConfig(body);
+          return;
+        }
+
+        if (state.inspectorTab === "list") {
+          if (!state.toolsListResponse) {
+            body.replaceChildren(
+              el("div", { className: "empty-state", text: "Click 'Inspect tools/list' to fetch live manifest-derived MCP tool schemas." })
+            );
+            return;
+          }
+          body.replaceChildren(
+            el("div", { className: "trace-entry" }, [
+              el("div", { className: "trace-meta" }, [
+                el("span", { text: "POST /api/mcp/call · method: tools/list" }),
+                el("span", { className: "pill ready", text: "Live from manifest.yml" }),
+              ]),
+              el("pre", {
+                className: "code-block",
+                text: JSON.stringify(state.toolsListResponse, null, 2),
+              }),
+            ])
+          );
+          return;
+        }
+
+        if (state.callTraces.length === 0) {
+          body.replaceChildren(
+            el("div", { className: "empty-state", text: "No MCP calls recorded yet. Trigger any tool or Run Full Release Gate to inspect live wire payloads." })
+          );
+          return;
+        }
+
+        const entries = state.callTraces.map((trace) =>
+          el("div", { className: "trace-entry" }, [
+            el("div", { className: "trace-meta" }, [
+              el("span", { text: trace.timestamp + " · " + trace.label }),
+              el("span", {
+                className: "pill " + (trace.status >= 200 && trace.status < 400 ? "ready" : "blocked"),
+                text:
+                  (trace.status > 0 ? "HTTP " + trace.status : "NETWORK ERR") +
+                  (trace.durationMs !== undefined ? " · " + trace.durationMs + " ms" : ""),
+              }),
+            ]),
+            el("div", { className: "code-split" }, [
+              el("pre", {
+                className: "code-block",
+                text: "// Request -> POST /api/mcp/call\n" + JSON.stringify(trace.requestPayload, null, 2),
+              }),
+              el("pre", {
+                className: "code-block",
+                text: "// Response <- Forge run() via rovo:mcp\n" + JSON.stringify(trace.responsePayload, null, 2),
+              }),
+            ]),
+          ])
+        );
+        body.replaceChildren(...entries);
+      }
+
+      async function invokeMcpTool(toolName, args, generation) {
+        const isCurrent = () => generation === undefined || generation === state.runGeneration;
+        if (!isCurrent()) {
+          return null;
+        }
+        showError("");
+        const requestPayload = {
+          method: "tools/call",
+          params: {
+            name: toolName,
+            arguments: args,
+          },
+        };
+        let result;
+        try {
+          result = await apiJson("/api/mcp/call", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(requestPayload),
+          });
+        } catch (err) {
+          if (!isCurrent()) {
+            return null;
+          }
+          const msg = err && err.message ? err.message : String(err || "Connection failed");
+          recordTrace(
+            "tools/call -> " + toolName,
+            0,
+            requestPayload,
+            { ok: false, error: { code: "NETWORK_ERROR", message: msg } }
+          );
+          showError(toolName + " failed (network error): " + msg);
+          return null;
+        }
+        if (!isCurrent()) {
+          return null;
+        }
+        const { status, ok, body } = result;
+        recordTrace("tools/call -> " + toolName, status, requestPayload, body, body && body.durationMs);
+        if (!ok || !body || !body.ok || !body.forgeResponse || !body.forgeResponse.data) {
+          const msg = (body && body.error && body.error.message) || "MCP call failed.";
+          showError(toolName + " failed: " + msg);
+          return null;
+        }
+        return body.forgeResponse.data;
+      }
+
+      async function runIssueStep(generation = state.runGeneration) {
+        if (generation !== state.runGeneration) return null;
+        const args = readIssueArgs();
+        const inputKey = JSON.stringify(args);
+        clearGateResult();
+        const data = await invokeMcpTool("analyze-issue-risk", args, generation);
+        if (generation !== state.runGeneration) return null;
+        if (!data) {
+          clearIssueResult();
+          return null;
+        }
+        if (issueInputSnapshot() !== inputKey) {
+          return null;
+        }
+        state.lastIssueData = data;
+        state.lastIssueInputKey = inputKey;
+        renderIssueResult(data);
+        return data;
+      }
+
+      async function runPrStep(generation = state.runGeneration) {
+        if (generation !== state.runGeneration) return null;
+        const args = readPrArgs();
+        const inputKey = JSON.stringify(args);
+        clearGateResult();
+        const data = await invokeMcpTool("map-pr-blast-radius", args, generation);
+        if (generation !== state.runGeneration) return null;
+        if (!data) {
+          clearPrResult();
+          return null;
+        }
+        if (prInputSnapshot() !== inputKey) {
+          return null;
+        }
+        state.lastPrData = data;
+        state.lastPrInputKey = inputKey;
+        renderPrResult(data);
+        return data;
+      }
+
+      async function runGateStep(generation = state.runGeneration, starter) {
+        if (generation !== state.runGeneration) return null;
+        clearGateResult();
+        const currentIssueKey = issueInputSnapshot();
+        let issueData;
+        if (state.lastIssueData && state.lastIssueInputKey === currentIssueKey) {
+          issueData = state.lastIssueData;
+        } else {
+          clearIssueResult();
+          issueData = await runIssueStep(generation);
+        }
+        if (generation !== state.runGeneration) return null;
+        if (!issueData) {
+          clearGateResult();
+          return null;
+        }
+
+        const currentPrKey = prInputSnapshot();
+        let prData;
+        if (state.lastPrData && state.lastPrInputKey === currentPrKey) {
+          prData = state.lastPrData;
+        } else {
+          clearPrResult();
+          prData = await runPrStep(generation);
+        }
+        if (generation !== state.runGeneration) return null;
+        if (!prData) {
+          clearGateResult();
+          return null;
+        }
+
+        const releaseTag = byId("in-release-tag").value.trim() || "untagged";
+        const gateKey = gateInputSnapshot(state.lastIssueInputKey, state.lastPrInputKey);
+        const issueAnalyses = [issueData];
+        const queuedIssue = queuedIssueArgs();
+        if (queuedIssue) {
+          if (queuedIssue.issueKey === issueData.issueKey.toUpperCase()) {
+            showError("Sprint batch requires distinct Jira issues. Change the primary issue key or remove " + queuedIssue.issueKey + ".");
+            clearGateResult();
+            return null;
+          }
+          const queuedAnalysis = await invokeMcpTool("analyze-issue-risk", queuedIssue, generation);
+          if (!queuedAnalysis || generation !== state.runGeneration) return null;
+          issueAnalyses.push(queuedAnalysis);
+        }
+        const args = {
+          releaseTag,
+          issueAnalyses: JSON.stringify(issueAnalyses),
+          prBlastMaps: JSON.stringify([prData]),
+        };
+        const data = await invokeMcpTool("build-release-checklist", args, generation);
+        if (generation !== state.runGeneration) return null;
+        if (!data) {
+          clearGateResult();
+          return null;
+        }
+        if (gateInputSnapshot(issueInputSnapshot(), prInputSnapshot()) !== gateKey) {
+          return null;
+        }
+        state.lastGateData = data;
+        state.lastGateInputKey = gateKey;
+        renderGateResult(data);
+        if (issueAnalyses.length > 1) {
+          byId("gate-content").appendChild(el("p", {
+            text: "Sprint batch · " + issueAnalyses.map((issue) => issue.issueKey + " " + issue.riskLevel + " (" + issue.riskScore + "/100)").join(" + ") + " → " + data.overallReadiness,
+          }));
+        }
+        if (starter) renderReleaseBrief(starter, data, issueAnalyses, prData);
+        return data;
+      }
+
+      async function runFullSimulation(starter) {
+        const generation = ++state.runGeneration;
+        state.agentRunGeneration = starter ? generation : null;
+        clearIssueResult();
+        clearPrResult();
+        if (starter) byId("rovo-status").textContent = "Running · " + starter;
+        let gate;
+        try {
+          gate = await runGateStep(generation, starter);
+        } finally {
+          if (starter && generation === state.runGeneration && !gate) {
+            byId("rovo-status").textContent = "Release brief unavailable. Review the tool error and retry.";
+          }
+        }
+      }
+
+      async function fetchToolsList(switchTab) {
+        const listGen = ++state.toolsListGeneration;
+        const runGenAtStart = state.runGeneration;
+        showError("");
+        const requestPayload = { method: "tools/list" };
+        let result;
+        try {
+          result = await apiJson("/api/mcp/call", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(requestPayload),
+          });
+        } catch (err) {
+          if (listGen !== state.toolsListGeneration || runGenAtStart !== state.runGeneration) {
+            return null;
+          }
+          const msg = err && err.message ? err.message : String(err || "Connection failed");
+          recordTrace(
+            "tools/list",
+            0,
+            requestPayload,
+            { ok: false, error: { code: "NETWORK_ERROR", message: msg } }
+          );
+          showError("tools/list failed (network error): " + msg);
+          return null;
+        }
+        if (listGen !== state.toolsListGeneration) {
+          return null;
+        }
+        const { status, ok, body } = result;
+        state.toolsListResponse = body;
+        recordTrace("tools/list", status, requestPayload, body);
+        if (!ok || !body || !body.ok) {
+          if (runGenAtStart !== state.runGeneration) {
+            return null;
+          }
+          const msg = (body && body.error && body.error.message) || "tools/list failed.";
+          showError("tools/list failed: " + msg);
+          return null;
+        }
+        if (switchTab && runGenAtStart === state.runGeneration) {
+          state.inspectorTab = "list";
+        }
+        renderInspector();
+        return body;
+      }
+
+      async function selectScenario(scenarioId, autoRun) {
+        const scenario = state.scenarios.find((item) => item.id === scenarioId);
+        if (!scenario) return;
+        showError("");
+        state.runGeneration += 1;
+        state.activeScenarioId = scenario.id;
+        renderScenarios();
+        loadScenarioIntoForm(scenario);
+        clearIssueResult();
+        clearPrResult();
+        clearGateResult();
+        if (autoRun) {
+          await runFullSimulation();
+        }
+      }
+
+      function bindInputInvalidation() {
+        const issueInputIds = [
+          "in-issue-key",
+          "in-priority",
+          "in-summary",
+          "in-description",
+          "in-labels",
+          "in-critical-modules",
+          "in-linked-prs",
+          "in-dep-count",
+        ];
+        const prInputIds = ["in-changed-files", "in-coverage"];
+        const gateInputIds = ["in-release-tag"];
+
+        for (const id of issueInputIds) {
+          const node = byId(id);
+          if (!node) continue;
+          const invalidate = () => {
+            state.runGeneration += 1;
+            clearIssueResult();
+          };
+          node.addEventListener("input", invalidate);
+          node.addEventListener("change", invalidate);
+        }
+
+        for (const id of prInputIds) {
+          const node = byId(id);
+          if (!node) continue;
+          const invalidate = () => {
+            state.runGeneration += 1;
+            clearPrResult();
+          };
+          node.addEventListener("input", invalidate);
+          node.addEventListener("change", invalidate);
+        }
+
+        for (const id of gateInputIds) {
+          const node = byId(id);
+          if (!node) continue;
+          const invalidate = () => {
+            state.runGeneration += 1;
+            clearGateResult();
+          };
+          node.addEventListener("input", invalidate);
+          node.addEventListener("change", invalidate);
+        }
+      }
+
+      async function bootstrap() {
+        bindInputInvalidation();
+
+        byId("btn-run-all").addEventListener("click", () => {
+          state.inspectorTab = "calls";
+          runSafe("Run full release gate", () => runFullSimulation());
+        });
+        byId("btn-tools-list").addEventListener("click", () => {
+          runSafe("Inspect tools/list", () => fetchToolsList(true));
+        });
+        byId("btn-step-issue").addEventListener("click", () => {
+          state.inspectorTab = "calls";
+          runSafe("analyze-issue-risk", () => runIssueStep(++state.runGeneration));
+        });
+        byId("btn-step-pr").addEventListener("click", () => {
+          state.inspectorTab = "calls";
+          runSafe("map-pr-blast-radius", () => runPrStep(++state.runGeneration));
+        });
+        byId("btn-step-gate").addEventListener("click", () => {
+          state.inspectorTab = "calls";
+          runSafe("build-release-checklist", () => runGateStep(++state.runGeneration));
+        });
+        byId("btn-reset-scenario").addEventListener("click", () => {
+          if (state.activeScenarioId) {
+            runSafe("Reset inputs", () => selectScenario(state.activeScenarioId, false));
+          }
+        });
+        byId("tab-calls").addEventListener("click", () => {
+          state.inspectorTab = "calls";
+          renderInspector();
+        });
+        byId("tab-list").addEventListener("click", () => {
+          state.inspectorTab = "list";
+          if (!state.toolsListResponse) {
+            runSafe("Inspect tools/list", () => fetchToolsList(true));
+          } else {
+            renderInspector();
+          }
+        });
+        byId("tab-config").addEventListener("click", () => {
+          state.inspectorTab = "config";
+          renderInspector();
+        });
+        byId("in-batch").addEventListener("change", () => {
+          state.inspectorTab = "calls";
+          const generation = ++state.runGeneration;
+          clearGateResult();
+          runSafe("Run sprint batch gate", () => runGateStep(generation));
+        });
+        byId("tab-clear").addEventListener("click", () => {
+          state.callTraces = [];
+          renderInspector();
+        });
+
+        try {
+          const [healthRes, scenariosRes] = await Promise.all([
+            apiJson("/api/health"),
+            apiJson("/api/scenarios"),
+          ]);
+          if (healthRes.ok && healthRes.body.ok) {
+            state.health = healthRes.body;
+            const healthPill = byId("health-pill");
+            healthPill.className = "pill ready";
+            healthPill.textContent = "Online · " + state.health.tools.length + " MCP Tools";
+            renderManifestPills();
+            if (state.inspectorTab === "config") renderInspector();
+          }
+          if (scenariosRes.ok && scenariosRes.body.ok) {
+            state.scenarios = scenariosRes.body.scenarios || [];
+            renderScenarios();
+            if (state.scenarios.length > 0) {
+              await fetchToolsList(false);
+              await selectScenario(state.scenarios[0].id, true);
+              if (state.health) renderAgentStarters();
+            }
+          }
+        } catch (err) {
+          showError("Failed to initialize ReleasePulse workbench: " + err.message);
+        }
+      }
+
+      runSafe("Initialize workbench", () => bootstrap());
+    })();
+  </script>
+</body>
+</html>

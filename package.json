@@ -1,0 +1,14 @@
+{
+  "name": "releasepulse-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ReleasePulse MCP — Deterministic Jira release risk, PR blast radius, and checklist Forge app for Devpost Codegeist 2026.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
